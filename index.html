@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8e7b7">
+<meta name="bgm" content="local">
+<title>為食豬｜西遊記・中華文化日</title>
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="./assets/favicon.png">
+</head>
+<body>
+<main class="game" id="game">
+  <header class="hud parchment">
+    <h1>為食豬</h1>
+    <div class="hud-stat timer"><span>剩餘時間</span><strong id="time">45<small>秒</small></strong></div>
+    <div class="hud-stat"><span>分數</span><strong id="score">0</strong></div>
+    <div class="hearts" id="hearts" role="status" aria-label="生命值 3 格">♥♥♥</div>
+  </header>
+  <section id="playfield" aria-label="遊戲區：移動八戒接住掉落食物">
+    <canvas id="canvas" aria-label="為食豬遊戲畫面"></canvas>
+    <div class="combo parchment" id="combo">連擊 <b>×0</b></div>
+    <div class="game-tools">
+      <button id="sound" class="round parchment" aria-label="開關音效" title="開關音效"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 23V7l15-3v16h-3V9l-9 2v12c0 3-3 5-6 5-3 0-5-2-5-4 0-4 5-6 8-4z"/><path class="mute-slash" d="M4 4 28 28" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button>
+      <button id="pause" class="round parchment" aria-label="暫停遊戲" title="暫停遊戲"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="6" width="6" height="20" rx="1.5"/><rect x="18" y="6" width="6" height="20" rx="1.5"/></svg></button>
+      <button id="fullscreen" class="round parchment" aria-label="全螢幕" title="全螢幕"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12V5h7m8 0h7v7m0 8v7h-7m-8 0H5v-7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <div id="countdown" hidden></div>
+  </section>
+  <footer class="controls">
+    <button class="arrow parchment" id="left" aria-label="向左移動"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M17 4 3 16l14 12v-7h28V11H17Z" /></svg></button>
+    <div class="energy-area">
+      <div class="energy parchment"><span>為食能量</span><div class="energy-track" role="progressbar" aria-label="為食能量" aria-valuemax="100" aria-valuemin="0" aria-valuenow="0"><div id="energy-fill"></div></div></div>
+      <p id="hint">左右移動，接住美食！</p>
+    </div>
+    <button class="arrow parchment" id="right" aria-label="向右移動"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="m31 4 14 12-14 12v-7H3V11h28Z" /></svg></button>
+  </footer>
+  <div id="overlay" class="overlay">
+    <section id="menu" class="panel parchment" aria-labelledby="menu-title">
+      <img class="menu-pig" src="./assets/pig.png" alt="笑容滿面的豬八戒">
+      <h2 id="menu-title">為食豬</h2>
+      <p class="tagline">左右移動，接住美食！</p>
+      <div class="rules"><span>45 秒</span><span>3 格生命</span><span>挑戰 500 分</span></div>
+      <button class="primary" id="start">開始遊戲</button>
+      <button class="secondary custom-menu" id="custom">自訂遊戲</button>
+      <button class="secondary" id="guide">玩法教學</button>
+      <p class="best">最高紀錄：<strong id="best">0</strong> 分</p>
+    </section>
+    <section id="settings" class="panel parchment settings-panel" hidden aria-labelledby="settings-title">
+      <div class="settings-head">
+        <h2 id="settings-title">自訂遊戲</h2>
+        <button class="settings-back" id="settings-back" type="button" aria-label="返回主選單">×</button>
+      </div>
+      <div class="settings-scroll">
+        <form id="settings-form" autocomplete="off">
+          <div class="settings-section">
+            <h3>難度設定</h3>
+            <div class="presets" role="group" aria-label="預設難度">
+              <button type="button" data-preset="easy">簡單</button>
+              <button type="button" data-preset="normal">普通</button>
+              <button type="button" data-preset="hard">困難</button>
+              <span id="preset-custom" class="custom-tag" hidden>自訂</span>
+            </div>
+            <div class="settings-grid">
+              <label class="setting-field"><span>遊戲時間（秒）</span><input id="setting-time" type="number" min="15" max="180" step="5" required inputmode="numeric"></label>
+              <label class="setting-field"><span>生命值（格）</span><input id="setting-lives" type="number" min="1" max="5" step="1" required inputmode="numeric"></label>
+              <label class="setting-field"><span>挑戰目標（分）</span><input id="setting-target" type="number" min="50" max="5000" step="50" required inputmode="numeric"></label>
+              <label class="setting-field range-field"><span>掉落速度 <output id="speed-value">1.0×</output></span><input id="setting-speed" type="range" min="0.5" max="2" step="0.1"></label>
+              <label class="setting-field range-field"><span>掉落頻率 <output id="rate-value">1.0×</output></span><input id="setting-rate" type="range" min="0.5" max="2" step="0.1"></label>
+              <label class="setting-check"><input id="setting-ramp" type="checkbox"><span>隨時間提升難度</span></label>
+              <label class="setting-check"><input id="setting-combo" type="checkbox"><span>連擊雙倍分數</span></label>
+              <label class="setting-check"><input id="setting-frenzy" type="checkbox"><span>為食暴走</span></label>
+            </div>
+          </div>
+          <div class="settings-section drops-section">
+            <h3>掉落物設定</h3>
+            <p class="settings-note">勾選出現的道具，調整相對權重和分數／效果。至少保留一種食物。</p>
+            <div class="drop-header"><span>道具／出現率</span><span>權重</span><span>效果</span></div>
+            <div id="drop-settings" class="drop-settings"></div>
+            <p class="settings-note">出現率按所有已啟用道具的總權重計算。首件掉落物必為已啟用的食物。</p>
+          </div>
+          <p id="settings-error" class="settings-error" role="alert" hidden></p>
+        </form>
+      </div>
+      <div class="settings-actions">
+        <button class="reset-settings" id="reset-settings" type="button">還原預設</button>
+        <button class="secondary" id="save-settings" type="button">儲存設定</button>
+        <button class="primary" id="custom-start" type="button">開始自訂遊戲</button>
+      </div>
+    </section>
+    <section id="tutorial" class="panel parchment" hidden aria-labelledby="guide-title">
+      <h2 id="guide-title">玩法教學</h2>
+      <p>按左右鍵、移動滑鼠或拖曳螢幕，控制八戒的竹籃！</p>
+      <div id="item-guide" class="item-guide"></div>
+      <p class="guide-tip">連續接住 5 個食物開始雙倍分數！能量儲滿，觸發 5 秒為食暴走。漏接食物只會中斷連擊。</p>
+      <button class="primary" id="guide-start">開始遊戲</button>
+      <button class="secondary" id="guide-back">返回主選單</button>
+    </section>
+    <section id="paused" class="panel parchment" hidden aria-labelledby="pause-title">
+      <h2 id="pause-title">遊戲暫停</h2>
+      <p>八戒等緊你返嚟！</p>
+      <button class="primary" id="resume">繼續遊戲</button>
+      <button class="secondary" id="pause-menu">返回主選單</button>
+    </section>
+    <section id="results" class="panel parchment" hidden aria-labelledby="result-title">
+      <img class="result-pig" src="./assets/pig.png" alt="豬八戒">
+      <h2 id="result-title">挑戰完成</h2>
+      <p id="rank"></p>
+      <div id="result-score">0</div>
+      <p id="result-status"></p>
+      <div class="rules result-rules"><span>最高連擊 <b id="result-combo">0</b></span><span>接住食物 <b id="result-foods">0</b></span></div>
+      <p class="best"><span id="result-mode">最高紀錄</span>：<strong id="result-best">0</strong> 分</p>
+      <button class="primary" id="restart">再玩一次</button>
+      <button class="secondary" id="result-menu">返回主選單</button>
+    </section>
+  </div>
+  <div id="loading">準備美食中…</div>
+</main>
+<script src="./game.js" defer></script>
+</body>
+</html>
